@@ -324,113 +324,26 @@ async function sbGet(table, query = "") {
   if (!r.ok) throw new Error(await r.text());
   return r.json();
 }
-async function sbPost(table, body) {
-  const r = await fetch(`${SB_URL}/rest/v1/${table}`, {
+async function sbRpc(fn, args) {
+  const r = await fetch(`${SB_URL}/rest/v1/rpc/${fn}`, {
     method: "POST",
-    headers: { apikey: SB_KEY, Authorization: `Bearer ${SB_KEY}`, "Content-Type": "application/json", Prefer: "return=representation" },
-    body: JSON.stringify(body),
+    headers: { apikey: SB_KEY, Authorization: `Bearer ${SB_KEY}`, "Content-Type": "application/json" },
+    body: JSON.stringify(args),
   });
   if (!r.ok) throw new Error(await r.text());
   return r.json();
 }
-
-async function sendAdminEmail(to, subject, html) {
-  try {
-    const res = await fetch("https://email-hostal.jesusgarciaoropesa.workers.dev/", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "X-Worker-Secret": "HLP-2025-xK9mQvR4nJwZ8pTdL3cY" },
-      body: JSON.stringify({ from: "Hostal La Plata <onboarding@resend.dev>", to: [to], subject, html }),
-    });
-    if (!res.ok) {
-      const err = await res.text();
-      console.error("Worker/Resend error:", err);
-      return false;
-    }
-    return true;
-  } catch (e) {
-    console.error("Email error:", e);
-    return false;
-  }
-}
-
-// ── Plantilla de email oficial (idéntica a la Edge Function daily-emails) ──
-const EMAIL_GRANATE = "#9d2235";
-const EMAIL_GOLD = "#c8a84b";
-const EMAIL_LOGO_URL = "https://jesusgarciaoropesa-dotcom.github.io/app/apple-touch-icon.png";
-
-function emailTemplate(title, preheader, bodyHtml) {
-  return `<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">`
-    + `<meta name="color-scheme" content="light only"><meta name="supported-color-schemes" content="light only">`
-    + `<style>:root{color-scheme:light only}</style></head>`
-    + `<body style="margin:0;padding:0;background:#f0ebe4;font-family:-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,Helvetica,Arial,sans-serif">`
-    + (preheader ? `<div style="display:none;max-height:0;overflow:hidden;opacity:0">${preheader}</div>` : "")
-    + `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f0ebe4;padding:24px 12px"><tr><td align="center">`
-    + `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border-radius:16px;overflow:hidden;box-shadow:0 4px 24px rgba(106,0,0,0.12)">`
-    + `<tr><td style="background:${EMAIL_GRANATE};padding:28px 24px;text-align:center">`
-    + `<table role="presentation" cellpadding="0" cellspacing="0" align="center" style="margin:0 auto 14px"><tr><td style="background:#ffffff;border-radius:14px;padding:10px;box-shadow:0 2px 8px rgba(0,0,0,0.2)">`
-    + `<img src="${EMAIL_LOGO_URL}" width="52" height="52" alt="Hostal La Plata" style="display:block;border-radius:8px">`
-    + `</td></tr></table>`
-    + `<div style="color:#ffffff !important;font-size:23px;font-weight:700;font-family:Georgia,serif;letter-spacing:0.5px">Hostal La Plata</div>`
-    + `<div style="color:#f0d8d8 !important;font-size:11px;text-transform:uppercase;letter-spacing:2px;margin-top:5px">Oropesa &middot; Toledo</div>`
-    + `</td></tr>`
-    + `<tr><td style="padding:24px 32px 0"><div style="font-size:19px;font-weight:700;color:#1a0e0e;font-family:Georgia,serif">${title}</div>`
-    + `<div style="height:3px;width:40px;background:${EMAIL_GOLD};border-radius:2px;margin-top:8px"></div></td></tr>`
-    + `<tr><td style="padding:18px 32px 28px;color:#4a3030;font-size:15px;line-height:1.65">${bodyHtml}</td></tr>`
-    + `<tr><td style="background:#f7f3ef;padding:20px 32px;border-top:1px solid #e0d5c8">`
-    + `<div style="font-size:12px;color:#8a7070;line-height:1.6">`
-    + `<strong style="color:${EMAIL_GRANATE}">Hostal La Plata</strong><br>`
-    + `Antigua Nacional V, Km 149 &middot; 45560 Oropesa, Toledo<br>`
-    + `Check-in: 14:30-21:30 &middot; Check-out: hasta 12:00<br>`
-    + `<a href="https://wa.me/34610248633" style="color:${EMAIL_GRANATE};text-decoration:none">WhatsApp: +34 610 24 86 33</a>`
-    + `</div></td></tr></table>`
-    + `<div style="max-width:560px;margin:16px auto 0;text-align:center;font-size:11px;color:#b0a090">Este correo se ha enviado automáticamente desde el sistema de reservas del Hostal La Plata.</div>`
-    + `</td></tr></table></body></html>`;
-}
-
-function emailDetailBox(rows) {
-  let html = `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f7f3ef;border-radius:10px;margin:8px 0 4px">`;
-  rows.forEach((r, i) => {
-    html += `<tr><td style="padding:${i === 0 ? "14" : "8"}px 16px 8px;color:#8a7070;font-size:13px;width:42%">${r[0]}</td>`
-      + `<td style="padding:${i === 0 ? "14" : "8"}px 16px 8px;color:#1a0e0e;font-size:13px;font-weight:600;text-align:right">${r[1]}</td></tr>`;
+async function sbPost(table, body) {
+  const r = await fetch(`${SB_URL}/rest/v1/${table}`, {
+    method: "POST",
+    headers: { apikey: SB_KEY, Authorization: `Bearer ${SB_KEY}`, "Content-Type": "application/json", Prefer: "return=minimal" },
+    body: JSON.stringify(body),
   });
-  return html + `</table>`;
+  if (!r.ok) throw new Error(await r.text());
+  return null;
 }
 
-function emailNuevaReservaAdmin(r) {
-  const nights = Math.round((new Date(r.check_out) - new Date(r.check_in)) / 86400000);
-  const body = `<p style="margin:0 0 14px">Se ha recibido una <strong>nueva solicitud de reserva</strong>:</p>`
-    + emailDetailBox([
-        ["Huésped", r.guest_name],
-        ["Habitación", ROOM_LABELS[r.room_type] || r.room_type],
-        ["Entrada", fmtEs(r.check_in)],
-        ["Salida", fmtEs(r.check_out)],
-        ["Noches", String(nights)],
-        ["Huéspedes", String(r.num_guests)],
-        ["Total", `${r.total_price}€`],
-        ["Email", r.guest_email],
-        ["Teléfono", r.guest_phone || "—"],
-      ])
-    + `<p style="margin:16px 0 0;font-size:13px;color:#8a7070">Accede al panel de administración para confirmarla y enviar el enlace de pago.</p>`;
-  return sendAdminEmail(ADMIN, `Nueva reserva — ${r.guest_name}`, emailTemplate("Nueva reserva recibida", "Nueva solicitud de reserva", body));
-}
-
-function emailConfirmacionHuesped(r) {
-  const nights = Math.round((new Date(r.check_out) - new Date(r.check_in)) / 86400000);
-  const body = `<p style="margin:0 0 14px">Hola <strong>${r.guest_name}</strong>,</p>`
-    + `<p style="margin:0 0 16px">¡Gracias por elegir el Hostal La Plata! Hemos recibido tu solicitud de reserva con estos datos:</p>`
-    + emailDetailBox([
-        ["Habitación", ROOM_LABELS[r.room_type] || r.room_type],
-        ["Entrada", fmtEs(r.check_in)],
-        ["Salida", fmtEs(r.check_out)],
-        ["Noches", String(nights)],
-        ["Huéspedes", String(r.num_guests)],
-        ["Total", `${r.total_price}€`],
-      ])
-    + `<div style="background:#fdf6e9;border-left:3px solid #c8a84b;border-radius:6px;padding:12px 16px;margin:18px 0 0">`
-    + `<p style="margin:0;font-size:13px;color:#4a3030"><strong>Siguiente paso:</strong> revisaremos tu solicitud y te enviaremos el <strong>enlace de pago</strong> para confirmar definitivamente tu reserva. En cuanto el pago esté hecho, tu plaza queda asegurada.</p></div>`
-    + `<p style="margin:16px 0 0;font-size:13px;color:#8a7070">¿Tienes alguna pregunta? Escríbenos por WhatsApp o responde a este email.</p>`;
-  return sendAdminEmail(r.guest_email, "Solicitud de reserva recibida — Hostal La Plata", emailTemplate("Hemos recibido tu solicitud", "Te enviaremos el enlace de pago para confirmar tu reserva", body));
-}
+// Los correos de nueva reserva los envía Supabase al guardarse la reserva (sin secretos en la web).
 
 // Inventory-aware availability — mirrors real backend logic exactly
 async function getInventoryMap() {
@@ -452,7 +365,7 @@ async function getBlockedDates(roomKey, days = 365) {
     return all;
   }
   try {
-    const rows = await sbGet("reservations", `select=check_in,check_out&room_type=eq.${roomKey}&status=neq.cancelada&check_in=lt.${ymd(horizon)}&check_out=gte.${ymd(today)}`);
+    const rows = await sbRpc("ocupacion", { p_room_type: roomKey, p_desde: ymd(today), p_hasta: ymd(horizon) });
     const counts = new Map();
     for (const r of rows || []) {
       const s = new Date(r.check_in + "T00:00:00"), e = new Date(r.check_out + "T00:00:00");
@@ -471,7 +384,7 @@ async function ensureAvailable(roomType, checkIn, checkOut) {
   // No basta con que cada noche quede "una libre" si es distinta cada noche (sería overbooking).
   const candidates = ROOMS_BY_TYPE[roomType] || [];
   if (candidates.length === 0) throw new Error("Ese tipo de habitación no está disponible");
-  const overlapping = await sbGet("reservations", `select=room_number&room_type=eq.${roomType}&status=neq.cancelada&check_in=lt.${checkOut}&check_out=gt.${checkIn}`);
+  const overlapping = await sbRpc("ocupacion", { p_room_type: roomType, p_desde: checkIn, p_hasta: checkOut });
   const ocupadas = new Set((overlapping || []).map(r => r.room_number).filter(Boolean));
   // Buscar la primera habitación física libre todo el rango
   const freeRoom = candidates.find(rm => !ocupadas.has(rm));
@@ -487,11 +400,8 @@ async function createReservation(form) {
   const nights = nightsBetween(form.check_in, form.check_out);
   const total_price = nights * (ROOM_PRICES[form.room_type] || 0);
   const { source, ...insertData } = form;
-  const rows = await sbPost("reservations", { ...insertData, total_price, status: "pendiente", room_number: assignedRoom });
-  const row = Array.isArray(rows) ? rows[0] : rows;
-  const emailData = { room_type: form.room_type, guest_name: form.guest_name, guest_email: form.guest_email, guest_phone: form.guest_phone || "", check_in: form.check_in, check_out: form.check_out, num_guests: form.num_guests, total_price };
-  Promise.all([emailNuevaReservaAdmin(emailData), emailConfirmacionHuesped(emailData)]).catch(e => console.error("Email send error:", e));
-  return { id: row?.id, total_price, nights };
+  await sbPost("reservations", { ...insertData, total_price, status: "pendiente", room_number: assignedRoom, origen: "web" });
+  return { total_price, nights };
 }
 
 // ── useReveal: scroll-triggered fade-up (mirrors real IntersectionObserver) ─
